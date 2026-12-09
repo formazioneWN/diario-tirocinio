@@ -98,6 +98,7 @@ async function handleRedirect() {
       showLogin(`L'account ${email} non è un account aziendale (@${DOMAIN}). Accedi con l'account della cooperativa.`);
       return;
     }
+    if (S.demo || (S.user && S.user.email === 'tirocinante@' + (DOMAIN || 'esempio.it'))) { S.days = {}; delete S.demo; } // via i dati della modalità prova
     S.user = { email, name: u.name || email }; save();
     showApp();
     const p = S.pending; S.pending = null; save();
@@ -275,6 +276,7 @@ function showLogin(err) {
   $('tutorEmail').value = S.tutor || '';
   $('domainHint').textContent = DOMAIN ? `Usa l'account che termina con @${DOMAIN}.` : 'Usa il tuo account Google aziendale.';
   $('demoLogin').classList.toggle('hide', !DEMO);
+  $('demoInfo').classList.toggle('hide', !DEMO);
 }
 function showApp() {
   $('login').classList.add('hide'); $('app').classList.remove('hide');
@@ -307,7 +309,7 @@ $('loginForm').addEventListener('submit', e => {
 $('demoLogin').addEventListener('click', () => {
   const t = $('tutorEmail').value.trim();
   if (!okEmail(t)) { $('loginErr').textContent = "Inserisci un'email valida per la tutor."; return; }
-  S.tutor = t; S.user = { email: 'tirocinante@' + (DOMAIN || 'esempio.it'), name: 'Giulia Rossi' };
+  S.tutor = t; S.demo = true; S.user = { email: 'tirocinante@' + (DOMAIN || 'esempio.it'), name: 'Giulia Rossi' };
   // giornate di esempio per vedere il calendario
   const ex = [['ottimo', 'Laboratorio di cucina', '09:00', '12:00'], ['bene', 'Accoglienza utenti e riunione di équipe', '09:00', '13:00'], ['cosi', 'Archivio e schede presenze', '14:00', '17:00'], ['bene', 'Uscita al mercato con il gruppo', '09:30', '12:30'], ['triste', 'Attività di gruppo, giornata difficile', '09:00', '12:00']];
   ex.forEach((x, i) => { const k = addDays(TODAY, -(i + 1)); if (!S.days[k]) S.days[k] = { mood: x[0], notes: 'Giornata di esempio', acts: [{ id: 'ex' + i, from: x[2], to: x[3], text: x[1] }], alertFor: ALERT.includes(x[0]) ? x[0] : '', savedAt: Date.now() }; });
@@ -356,6 +358,7 @@ $('logout').addEventListener('click', () => {
 $('orgName').textContent = C.ORG_NAME || '';
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (location.hash.includes('access_token') || location.hash.includes('error=')) handleRedirect();
+else if (!DEMO && (S.demo || (S.user && !S.token && S.user.email === 'tirocinante@' + (DOMAIN || 'esempio.it')))) { S = { days: {}, tutor: S.tutor }; save(); showLogin(''); } // accesso Google ora configurato: si esce dalla prova
 else if (S.user && (DEMO || S.token)) showApp();
 else showLogin('');
 }

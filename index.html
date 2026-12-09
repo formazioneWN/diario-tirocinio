@@ -17,10 +17,9 @@
 <style>
 /* Design system Why Not Cooperativa Sociale (tokens.json v1)
    Colori: Blu #2378a2 titoli · Nero #0c1c27 testo · Arancione #ff8a00 sottotitoli e parole in evidenza · Verdino #80d7a2 riempimenti
-   Caratteri: DM Sans 700 per i titoli · Sofia Pro Soft Medium per il testo
+   Caratteri: DM Sans 700 per i titoli e DM Sans 400 per il testo (la Sofia Pro del design system è una versione DEMO senza lettere accentate e simboli)
    Il sistema ha solo il tema chiaro: l'app resta chiara anche con il telefono in modalità scura */
-@font-face{font-family:"Fontspring DEMO Sofia Pro Soft Med";src:url("SofiaProSoftMed.otf") format("opentype");font-weight:400;font-style:normal;font-display:swap}
-:root{color-scheme:light;--brand-Blu:#2378a2;--brand-Nero:#0c1c27;--brand-arancione:#ff8a00;--brand-verdino:#80d7a2;--verdino-chiaro:#dff4e7;--blu-chiaro:#e6f1f6;--grigio:#4a5a66;--linea:#e3e8ec;--bg:#f6f8fa;--card:#fff;--bad:#c8402a;--font-titoli:'DM Sans',system-ui,sans-serif;--font-testo:'Fontspring DEMO Sofia Pro Soft Med','DM Sans',system-ui,sans-serif}
+:root{color-scheme:light;--brand-Blu:#2378a2;--brand-Nero:#0c1c27;--brand-arancione:#ff8a00;--brand-verdino:#80d7a2;--verdino-chiaro:#dff4e7;--blu-chiaro:#e6f1f6;--grigio:#4a5a66;--linea:#e3e8ec;--bg:#f6f8fa;--card:#fff;--bad:#c8402a;--font-titoli:'DM Sans',system-ui,sans-serif;--font-testo:'DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--brand-Nero);font:16px/1.5 var(--font-testo);overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -124,6 +123,7 @@ dialog pre{white-space:pre-wrap;font:13px/1.45 ui-monospace,monospace;background
       Accedi con Google
     </button>
     <p class="err" id="loginErr" role="alert"></p>
+    <p class="warn hide" id="demoInfo">L'accesso Google non è ancora attivo: in <b>config.js</b> manca il CLIENT_ID. Finché non viene inserito l'app funziona solo in modalità prova e non invia mail.</p>
     <button class="btn alt hide" type="button" id="demoLogin">Entra in modalità prova</button>
   </form>
 </section>

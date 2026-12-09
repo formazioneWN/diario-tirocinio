@@ -1,9 +1,9 @@
 // Service worker: rende l'app installabile e apribile anche senza rete.
 // Quando modifichi i file dell'app, aumenta il numero di versione qui sotto.
-const CACHE = 'diario-tirocinio-v7';
+const CACHE = 'diario-tirocinio-v9';
 const FILES = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
-  'logo-whynot.png', 'logo-header.png', 'SofiaProSoftMed.otf'];
+  'logo-whynot.png', 'logo-header.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // le chiamate a Google passano sempre dalla rete
   // rete prima, cache se offline: così gli aggiornamenti arrivano subito
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => { // chiede sempre al server se il file è cambiato
       const copy = r.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
       return r;
