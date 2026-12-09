@@ -2,7 +2,7 @@
 window.APP_CONFIG = {
   // ID client OAuth creato su Google Cloud Console (tipo "Applicazione web").
   // Finché resta questo segnaposto l'app parte in "modalità prova" (nessun accesso Google, nessuna mail inviata).
-  CLIENT_ID: "650526660887-7stjthghnhp2lg6lvuqdv0ulpg684eod.apps.googleusercontent.com",
+  CLIENT_ID: "INSERISCI-QUI-IL-CLIENT-ID.apps.googleusercontent.com",
 
   // Dominio dell'account aziendale (la parte dopo la @). Solo questi account potranno accedere.
   ALLOWED_DOMAIN: "coopwn.it",
