@@ -1,12 +1,13 @@
 // Service worker: rende l'app installabile e apribile anche senza rete.
 // Quando modifichi i file dell'app, aumenta il numero di versione qui sotto.
-const CACHE = 'diario-tirocinio-v12';
+const CACHE = 'diario-tirocinio-v13';
 const FILES = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'logo-whynot.png', 'logo-header.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // ogni file è salvato da solo: se uno manca sul server il service worker si installa lo stesso
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => null)))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

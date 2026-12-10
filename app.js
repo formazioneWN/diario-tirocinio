@@ -415,14 +415,22 @@ const UA = navigator.userAgent;
 const isIOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isAndroid = /Android/i.test(UA);
 const inAppBrowser = /FBAN|FBAV|Instagram|WhatsApp|Line\/|GSA\/|Gmail|; wv\)/i.test(UA);
+const isSamsung = /SamsungBrowser/i.test(UA);
+const isIOSSafari = isIOS && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(UA);
+let installProblems = [];
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M5 11v9h14v-9"/></svg>';
 function installHtml() {
   if (isStandalone()) return '';
+  const probs = installProblems.length ? `<div class="warn" style="margin:0 0 12px"><b>Il telefono non può ancora installare l'app</b> perché sul sito manca qualcosa:<ul style="margin:6px 0 0;padding-left:18px">${installProblems.map(p => `<li>${esc(p)}</li>`).join('')}</ul>Carica su GitHub i file indicati, poi ricarica questa pagina.</div>` : '';
+  return probs + installSteps();
+}
+function installSteps() {
   if (inAppBrowser) return `<h2>Installa l'app</h2><p>Hai aperto il link dentro un'altra app (per esempio Gmail o WhatsApp), che non permette l'installazione. Tocca il menu <b>⋮</b> o <b>⋯</b> e scegli <b>Apri in ${isIOS ? 'Safari' : 'Chrome'}</b>, poi installa da lì.</p>`;
   if (installEvt) return `<h2>Installa l'app</h2><p>Aggiungi il Diario alla schermata Home: si apre a schermo intero, come le altre app.</p><button class="btn" type="button" data-install>Installa l'app</button>`;
-  if (isIOS) return `<h2>Installa l'app su iPhone</h2><ol class="steps"><li>Tocca <b>Condividi</b> ${SHARE_ICON} nella barra di Safari (in basso o in alto)</li><li>Scorri e tocca <b>Aggiungi alla schermata Home</b></li><li>Tocca <b>Aggiungi</b>: l'icona compare tra le app</li></ol>`;
-  if (isAndroid) return `<h2>Installa l'app</h2><ol class="steps"><li>Tocca il menu <b>⋮</b> di Chrome, in alto a destra</li><li>Tocca <b>Installa app</b> oppure <b>Aggiungi a schermata Home</b></li><li>Conferma con <b>Installa</b></li></ol>`;
+  if (isIOS) return `<h2>Installa l'app su iPhone</h2><ol class="steps">${isIOSSafari ? '' : '<li>Se non sei in <b>Safari</b>, apri questo indirizzo in Safari: è il modo più sicuro per installarla</li>'}<li>Tocca <b>Condividi</b> ${SHARE_ICON} nella barra di Safari (in basso o in alto)</li><li>Scorri e tocca <b>Aggiungi alla schermata Home</b></li><li>Se compare l'interruttore <b>Apri come app web</b>, lascialo acceso</li><li>Tocca <b>Aggiungi</b>: l'icona compare tra le app e l'app si apre a schermo intero</li></ol>`;
+  if (isAndroid && isSamsung) return `<h2>Installa l'app</h2><ol class="steps"><li>Nella barra degli indirizzi tocca l'icona <b>Installa</b> (freccia verso il basso), se c'è</li><li>Altrimenti tocca il menu <b>≡</b> in basso a destra → <b>Aggiungi pagina a</b> → <b>Schermata Home</b></li><li>Conferma con <b>Installa</b> o <b>Aggiungi</b></li></ol><p class="muted" style="margin:10px 0 0">Se non funziona, apri lo stesso indirizzo con Chrome.</p>`;
+  if (isAndroid) return `<h2>Installa l'app</h2><ol class="steps"><li>Tocca il menu <b>⋮</b> di Chrome, in alto a destra</li><li>Tocca <b>Installa app</b> (non "Aggiungi a schermata Home", che crea solo un collegamento al sito)</li><li>Conferma con <b>Installa</b>: l'app compare tra le app del telefono</li></ol><p class="muted" style="margin:10px 0 0">Se vedi solo "Aggiungi a schermata Home", aspetta qualche secondo con la pagina aperta e riapri il menu.</p>`;
   return '';
 }
 function renderInstall() {
@@ -438,6 +446,27 @@ document.addEventListener('click', async e => {
   installEvt = null; renderInstall();
 });
 renderInstall();
+
+// Controlla che sul sito ci siano i file che il telefono usa per installare l'app.
+async function installCheck() {
+  if (isStandalone() || location.protocol === 'file:') return;
+  const probs = [];
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  if (location.protocol !== 'https:' && !local) probs.push("L'indirizzo deve iniziare con https://");
+  const ok = async u => { try { return (await fetch(u, { cache: 'no-store' })).ok; } catch (e) { return false; } };
+  let m = null;
+  try { const r = await fetch('manifest.webmanifest', { cache: 'no-store' }); if (r.ok) m = await r.json(); else probs.push('Manca il file manifest.webmanifest'); }
+  catch (e) { probs.push('Il file manifest.webmanifest è danneggiato: ricaricalo'); }
+  if (m) {
+    const icons = m.icons || [];
+    if (!icons.some(i => /192/.test(i.sizes)) || !icons.some(i => /512/.test(i.sizes))) probs.push('Nel file manifest.webmanifest mancano le icone 192 e 512: ricarica quello aggiornato');
+    for (const i of icons) if (!(await ok(i.src))) probs.push(`Manca l'icona ${i.src} (oppure manifest.webmanifest è una versione vecchia che la cerca in una sottocartella)`);
+  }
+  if (!(await ok('sw.js'))) probs.push('Manca il file sw.js');
+  if (!(await ok('apple-touch-icon.png'))) probs.push("Manca l'icona apple-touch-icon.png (serve per iPhone)");
+  installProblems = probs; renderInstall();
+}
+setTimeout(installCheck, 1500);
 
 // ---------- boot ----------
 $('orgName').textContent = C.ORG_NAME || '';
