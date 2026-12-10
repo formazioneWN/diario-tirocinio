@@ -435,7 +435,7 @@ function installSteps() {
 }
 function renderInstall() {
   const h = installHtml();
-  ['installLogin', 'installMe'].forEach(id => { const el = $(id); if (!el) return; el.innerHTML = h; el.classList.toggle('hide', !h); });
+  ['installLogin'].forEach(id => { const el = $(id); if (!el) return; el.innerHTML = h; el.classList.toggle('hide', !h); });
   // barra in cima all'app: sempre visibile finché l'app non è installata (o finché la persona non la chiude)
   $('installBar').classList.toggle('hide', isStandalone() || !!S.installHidden);
 }
@@ -452,7 +452,7 @@ $('installGo').addEventListener('click', async () => {
 });
 $('installX').addEventListener('click', () => {
   S.installHidden = true; save(); renderInstall();
-  toast('Puoi sempre installare l\'app da Profilo');
+  toast('Puoi sempre installare l\'app dal menu del browser');
 });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
 addEventListener('appinstalled', () => { installEvt = null; renderInstall(); toast('App installata: la trovi nella schermata Home'); });
