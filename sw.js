@@ -1,6 +1,6 @@
 // Service worker: rende l'app installabile e apribile anche senza rete.
 // Quando modifichi i file dell'app, aumenta il numero di versione qui sotto.
-const CACHE = 'diario-tirocinio-v11';
+const CACHE = 'diario-tirocinio-v12';
 const FILES = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'logo-whynot.png', 'logo-header.png'];

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tirocinio">
@@ -99,6 +99,13 @@ nav.tabs button[aria-current=page]{color:var(--brand-arancione)}
 .toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--brand-Nero);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;max-width:calc(100% - 32px);z-index:9;box-shadow:0 6px 20px #0003}
 .demo{background:var(--brand-arancione);color:#fff;text-align:center;font-family:var(--font-titoli);font-weight:700;font-size:13px;padding:6px 12px}
 dialog{border:0;border-radius:16px;padding:18px;max-width:420px;width:calc(100% - 32px);background:var(--card);color:var(--brand-Nero)}
+.install{border-color:var(--brand-verdino);background:linear-gradient(135deg,#fff,var(--verdino-chiaro))}
+.install h2{margin-bottom:6px}
+.install p{margin:0 0 12px}
+.install b{color:var(--brand-Blu);font-family:var(--font-titoli);font-weight:700}
+.steps{margin:0;padding-left:22px;display:grid;gap:8px}
+.steps svg{width:18px;height:18px;vertical-align:-3px;stroke:var(--brand-Blu);fill:none;stroke-width:2}
+#login .install{max-width:440px;width:100%;margin:0 auto 14px}
 dialog::backdrop{background:#0c1c2799}
 dialog pre{white-space:pre-wrap;font:13px/1.45 ui-monospace,monospace;background:var(--bg);padding:10px;border-radius:10px;max-height:50vh;overflow:auto}
 </style>
@@ -112,6 +119,7 @@ dialog pre{white-space:pre-wrap;font:13px/1.45 ui-monospace,monospace;background
     <h1>Diario di tirocinio</h1>
     <p id="orgName"></p>
   </div>
+  <div class="card install hide" id="installLogin"></div>
   <form class="card" id="loginForm" novalidate>
     <div class="step"><b>1</b><span>Email della tua tutor aziendale</span></div>
     <label class="lbl" for="tutorEmail">La tutor riceverà una segnalazione quando la tua giornata non va bene</label>
@@ -192,6 +200,7 @@ dialog pre{white-space:pre-wrap;font:13px/1.45 ui-monospace,monospace;background
 
     <!-- PROFILO -->
     <section id="tab-me" class="hide">
+      <div class="card install hide" id="installMe"></div>
       <div class="card">
         <h2>Il tuo account</h2>
         <p id="meEmail" style="margin:0"></p>

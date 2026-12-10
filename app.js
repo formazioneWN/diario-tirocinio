@@ -409,6 +409,36 @@ $('logout').addEventListener('click', () => {
   showLogin('');
 });
 
+// ---------- installazione sul telefono ----------
+let installEvt = null; // Android/Chrome: richiesta di installazione da mostrare quando la persona tocca il pulsante
+const UA = navigator.userAgent;
+const isIOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/i.test(UA);
+const inAppBrowser = /FBAN|FBAV|Instagram|WhatsApp|Line\/|GSA\/|Gmail|; wv\)/i.test(UA);
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M5 11v9h14v-9"/></svg>';
+function installHtml() {
+  if (isStandalone()) return '';
+  if (inAppBrowser) return `<h2>Installa l'app</h2><p>Hai aperto il link dentro un'altra app (per esempio Gmail o WhatsApp), che non permette l'installazione. Tocca il menu <b>⋮</b> o <b>⋯</b> e scegli <b>Apri in ${isIOS ? 'Safari' : 'Chrome'}</b>, poi installa da lì.</p>`;
+  if (installEvt) return `<h2>Installa l'app</h2><p>Aggiungi il Diario alla schermata Home: si apre a schermo intero, come le altre app.</p><button class="btn" type="button" data-install>Installa l'app</button>`;
+  if (isIOS) return `<h2>Installa l'app su iPhone</h2><ol class="steps"><li>Tocca <b>Condividi</b> ${SHARE_ICON} nella barra di Safari (in basso o in alto)</li><li>Scorri e tocca <b>Aggiungi alla schermata Home</b></li><li>Tocca <b>Aggiungi</b>: l'icona compare tra le app</li></ol>`;
+  if (isAndroid) return `<h2>Installa l'app</h2><ol class="steps"><li>Tocca il menu <b>⋮</b> di Chrome, in alto a destra</li><li>Tocca <b>Installa app</b> oppure <b>Aggiungi a schermata Home</b></li><li>Conferma con <b>Installa</b></li></ol>`;
+  return '';
+}
+function renderInstall() {
+  const h = installHtml();
+  ['installLogin', 'installMe'].forEach(id => { const el = $(id); if (!el) return; el.innerHTML = h; el.classList.toggle('hide', !h); });
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; renderInstall(); toast('App installata: la trovi nella schermata Home'); });
+document.addEventListener('click', async e => {
+  if (!e.target.closest('[data-install]') || !installEvt) return;
+  installEvt.prompt();
+  try { await installEvt.userChoice; } catch (err) {}
+  installEvt = null; renderInstall();
+});
+renderInstall();
+
 // ---------- boot ----------
 $('orgName').textContent = C.ORG_NAME || '';
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
