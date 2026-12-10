@@ -67,7 +67,16 @@ function face(k) {
 }
 
 // ---------- auth ----------
-const redirectUri = () => location.origin + location.pathname;
+// Indirizzo a cui Google rimanda dopo l'accesso. Deve essere identico, carattere per carattere,
+// a quello in "URI di reindirizzamento autorizzati" su Google Cloud Console.
+// Si usa sempre la forma della cartella con la barra finale (…/diario-tirocinio/),
+// anche se l'app è stata aperta come …/diario-tirocinio, …/index.html o con ?parametri.
+const redirectUri = () => {
+  if (C.REDIRECT_URI) return C.REDIRECT_URI;
+  let p = location.pathname.replace(/index\.html$/i, '');
+  if (!p.endsWith('/')) p += '/';
+  return location.origin + p;
+};
 function login() {
   const st = Math.random().toString(36).slice(2) + Date.now().toString(36);
   S.oauthState = st; save();
@@ -85,6 +94,7 @@ async function handleRedirect() {
   const h = new URLSearchParams(location.hash.slice(1));
   history.replaceState(null, '', location.pathname);
   if (h.get('error')) { showLogin(h.get('error') === 'access_denied' ? 'Accesso annullato o permessi non concessi.' : 'Errore di accesso: ' + h.get('error')); return; }
+  if (location.pathname !== new URL(redirectUri()).pathname) history.replaceState(null, '', new URL(redirectUri()).pathname);
   if (!h.get('state') || h.get('state') !== S.oauthState) { showLogin('Risposta di accesso non valida, riprova.'); return; }
   S.token = h.get('access_token');
   S.exp = Date.now() + Number(h.get('expires_in') || 3600) * 1000;
@@ -277,6 +287,7 @@ function showLogin(err) {
   $('domainHint').textContent = DOMAIN ? `Usa l'account che termina con @${DOMAIN}.` : 'Usa il tuo account Google aziendale.';
   $('demoLogin').classList.toggle('hide', !DEMO);
   $('demoInfo').classList.toggle('hide', !DEMO);
+  $('redirInfo').textContent = redirectUri();
 }
 function showApp() {
   $('login').classList.add('hide'); $('app').classList.remove('hide');
