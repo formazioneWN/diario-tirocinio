@@ -122,8 +122,33 @@ async function api(url, opt = {}, pending) {
   if (!tokenOk()) { reauth(pending); throw new Error('reauth'); }
   const r = await fetch(url, { ...opt, headers: { Authorization: 'Bearer ' + S.token, 'Content-Type': 'application/json' } });
   if (r.status === 401) { S.token = null; reauth(pending); throw new Error('reauth'); }
-  if (!r.ok) { const t = await r.text(); throw new Error(r.status + ' ' + t.slice(0, 160)); }
+  if (!r.ok) throw apiError(r.status, await r.text(), url);
   return r.status === 204 ? null : r.json();
+}
+
+// Traduce gli errori di Google in messaggi comprensibili per chi usa l'app.
+function apiError(status, text, url) {
+  let j = {}; try { j = JSON.parse(text).error || {}; } catch (e) {}
+  const msg = j.message || text.slice(0, 160);
+  const details = JSON.stringify(j.details || []) + ' ' + msg;
+  const service = /gmail/i.test(url) ? 'Gmail' : 'Google Calendar';
+  const apiId = service === 'Gmail' ? 'gmail.googleapis.com' : 'calendar-json.googleapis.com';
+  let err;
+  if (/SERVICE_DISABLED|has not been used in project|is disabled/i.test(details)) {
+    const proj = (details.match(/project[ =:"]*(\d{6,})/i) || [])[1] || '';
+    err = new Error(`La ${service} API non è attiva nel progetto Google Cloud${proj ? ' n. ' + proj : ''}. Va abilitata da chi gestisce il progetto (API e servizi → Libreria → ${service} API → Abilita). Dopo l'abilitazione possono servire alcuni minuti.`);
+    err.link = `https://console.cloud.google.com/apis/library/${apiId}${proj ? '?project=' + proj : ''}`;
+  } else if (status === 403 && /insufficient|scope|ACCESS_TOKEN_SCOPE/i.test(details)) {
+    err = new Error(`Non hai concesso all'app il permesso per ${service}. Vai in Profilo → Esci, poi accedi di nuovo e consenti tutti i permessi richiesti.`);
+  } else if (status === 403 && /admin|policy|domain/i.test(details)) {
+    err = new Error(`L'amministratore di Google Workspace non consente all'app di usare ${service}. Va autorizzata nella Console di amministrazione (Sicurezza → Controlli API).`);
+  } else if (status === 429 || status >= 500) {
+    err = new Error(`${service} non risponde in questo momento (errore ${status}). Riprova tra poco.`);
+  } else {
+    err = new Error(`Errore ${status} da ${service}: ${msg}`);
+  }
+  err.status = status;
+  return err;
 }
 
 // ---------- calendar sync ----------
@@ -243,22 +268,41 @@ async function saveDay() {
   if (!S.tutor) { showTab('me'); toast("Inserisci l'email della tutor"); return; }
   const btn = $('saveDay'); btn.disabled = true; btn.textContent = 'Salvataggio…';
   const alertNow = needsAlert(d);
+  const k = cur;
   try {
     if (DEMO) {
       if (alertNow) {
-        const { subject, body } = alertText(cur, d);
+        const { subject, body } = alertText(k, d);
         dialog('Segnalazione (modalità prova)', `<p class="muted">Con l'account configurato questa mail partirebbe verso <b>${esc(S.tutor)}</b>:</p><pre>Oggetto: ${esc(subject)}\n\n${esc(body)}</pre>`);
         d.alertFor = d.mood;
       }
-    } else {
-      if (alertNow) { await sendAlert(cur, d); d.alertFor = d.mood; save(); }
-      await upsertEvent(cur, d);
+      d.dirty = false; d.savedAt = Date.now(); save();
+      if (!alertNow) toast('Giornata salvata sul telefono.');
+      return;
     }
-    d.dirty = false; d.savedAt = Date.now(); save();
-    if (!DEMO || !alertNow) toast(alertNow ? 'Giornata salvata. Segnalazione inviata alla tutor.' : 'Giornata salvata nel calendario.');
-  } catch (e) {
-    if (e.message !== 'reauth') dialog('Salvataggio non riuscito', `<p>I dati restano sul telefono e puoi riprovare.</p><p class="muted">${esc(e.message)}</p>`);
+    // 1) prima il calendario: la giornata resta salvata anche se la mail non parte
+    let calErr = null, mailErr = null;
+    try { await upsertEvent(k, d); d.dirty = false; d.savedAt = Date.now(); save(); }
+    catch (e) { if (e.message === 'reauth') return; calErr = e; }
+    // 2) poi la segnalazione alla tutor, solo se serve
+    if (alertNow) {
+      try {
+        await sendAlert(k, d); d.alertFor = d.mood; save();
+        if (!calErr) { try { await upsertEvent(k, d); } catch (e) { /* già salvata, non blocca */ } }
+      } catch (e) { if (e.message === 'reauth') return; mailErr = e; }
+    }
+    if (!calErr && !mailErr) { toast(alertNow ? 'Giornata salvata. Segnalazione inviata alla tutor.' : 'Giornata salvata nel calendario.'); return; }
+    const parts = [];
+    parts.push(calErr ? '<p><b>Calendario:</b> la giornata non è stata salvata nel calendario. I dati restano sul telefono.</p>' + errHtml(calErr)
+                      : '<p>La giornata è stata salvata nel calendario.</p>');
+    if (alertNow) parts.push(mailErr ? `<p><b>Segnalazione:</b> la mail alla tutor (${esc(S.tutor)}) non è partita.</p>` + errHtml(mailErr)
+                                     : '<p>La segnalazione alla tutor è stata inviata.</p>');
+    parts.push('<p class="muted">Quando il problema è risolto, tocca di nuovo “Salva la giornata”: l\'app riprova quello che non è riuscito.</p>');
+    dialog(calErr && mailErr ? 'Salvataggio non riuscito' : 'Salvataggio riuscito solo in parte', parts.join(''));
   } finally { btn.disabled = false; btn.textContent = 'Salva la giornata'; renderDay(); }
+}
+function errHtml(e) {
+  return `<p class="muted" style="margin-top:4px">${esc(e.message)}</p>` + (e.link ? `<p class="muted"><a href="${esc(e.link)}" target="_blank" rel="noopener">Apri la pagina per abilitarla</a></p>` : '');
 }
 
 // ---------- calendar view ----------
