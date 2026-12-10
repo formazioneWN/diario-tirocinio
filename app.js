@@ -372,7 +372,9 @@ $('demoLogin').addEventListener('click', () => {
 });
 $('moods').addEventListener('click', e => {
   const b = e.target.closest('.mood'); if (!b) return;
-  day(cur).mood = b.dataset.k; touch(); renderDay();
+  const d = day(cur);
+  d.mood = d.mood === b.dataset.k ? '' : b.dataset.k; // toccando di nuovo la faccina scelta la si deseleziona
+  touch(); renderDay();
 });
 $('notes').addEventListener('input', () => { day(cur).notes = $('notes').value; touch(); });
 $('actForm').addEventListener('submit', e => {
