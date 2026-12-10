@@ -106,6 +106,11 @@ dialog{border:0;border-radius:16px;padding:18px;max-width:420px;width:calc(100% 
 .steps{margin:0;padding-left:22px;display:grid;gap:8px}
 .steps svg{width:18px;height:18px;vertical-align:-3px;stroke:var(--brand-Blu);fill:none;stroke-width:2}
 #login .install{max-width:440px;width:100%;margin:0 auto 14px}
+.installbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:8px 4px 8px 12px;border-radius:14px;border:1px solid var(--brand-verdino);background:linear-gradient(135deg,#fff,var(--verdino-chiaro));font-family:var(--font-titoli);font-weight:700;font-size:14px;line-height:1.25;color:var(--brand-Blu)}
+.installbar svg{width:26px;height:26px;flex:none;stroke:var(--brand-Blu);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.installbar span{flex:1}
+.installbar .go{flex:none;border:0;border-radius:10px;background:var(--brand-Blu);color:#fff;font-weight:700;padding:8px 12px}
+.installbar .x{flex:none;width:36px;height:36px;border:0;background:none;font-size:20px;color:var(--grigio);border-radius:50%}
 dialog::backdrop{background:#0c1c2799}
 dialog pre{white-space:pre-wrap;font:13px/1.45 ui-monospace,monospace;background:var(--bg);padding:10px;border-radius:10px;max-height:50vh;overflow:auto}
 </style>
@@ -147,6 +152,14 @@ dialog pre{white-space:pre-wrap;font:13px/1.45 ui-monospace,monospace;background
   </header>
 
   <main>
+    <!-- invito a installare l'app (compare solo se non è già installata) -->
+    <div class="installbar hide" id="installBar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/></svg>
+      <span>Metti il Diario nella schermata Home del telefono</span>
+      <button type="button" class="go" id="installGo">Installa</button>
+      <button type="button" class="x" id="installX" aria-label="Nascondi">×</button>
+    </div>
+
     <!-- OGGI -->
     <section id="tab-day">
       <div class="daynav">

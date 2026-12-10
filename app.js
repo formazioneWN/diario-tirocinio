@@ -405,7 +405,7 @@ $('tutorForm').addEventListener('submit', e => {
 });
 $('logout').addEventListener('click', () => {
   revoke();
-  const tutor = S.tutor; S = { days: {}, tutor }; save();
+  const tutor = S.tutor, installHidden = S.installHidden; S = { days: {}, tutor, installHidden }; save();
   showLogin('');
 });
 
@@ -436,7 +436,24 @@ function installSteps() {
 function renderInstall() {
   const h = installHtml();
   ['installLogin', 'installMe'].forEach(id => { const el = $(id); if (!el) return; el.innerHTML = h; el.classList.toggle('hide', !h); });
+  // barra in cima all'app: sempre visibile finché l'app non è installata (o finché la persona non la chiude)
+  $('installBar').classList.toggle('hide', isStandalone() || !!S.installHidden);
 }
+// Pulsante "Installa" della barra: su Android apre direttamente la richiesta di installazione,
+// altrimenti (iPhone, Samsung, browser dentro altre app) mostra i passaggi da fare.
+$('installGo').addEventListener('click', async () => {
+  if (installEvt) {
+    installEvt.prompt();
+    try { await installEvt.userChoice; } catch (err) {}
+    installEvt = null; renderInstall(); return;
+  }
+  const steps = installSteps().replace(/<h2>[\s\S]*?<\/h2>/, '');
+  dialog("Installa l'app", steps || `<p>Apri questo indirizzo con il browser del telefono (Chrome su Android, Safari su iPhone) e tocca di nuovo <b>Installa</b>:</p><p style="overflow-wrap:anywhere">${esc(location.origin + location.pathname)}</p>`);
+});
+$('installX').addEventListener('click', () => {
+  S.installHidden = true; save(); renderInstall();
+  toast('Puoi sempre installare l\'app da Profilo');
+});
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
 addEventListener('appinstalled', () => { installEvt = null; renderInstall(); toast('App installata: la trovi nella schermata Home'); });
 document.addEventListener('click', async e => {
